@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Controle de Estoque</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1f2937',
+                        secondary: '#374151',
+                        accent: '#4b5563',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col">
+    <header class="bg-gray-800 p-4 shadow-md" style="display:none;">
+        <h1 class="text-3xl font-bold">Sistema de Controle de Estoque</h1>
+    </header>
+    <nav class="bg-gray-800 p-4 flex space-x-4 items-center" style="display:none;">
+        <button id="dashboardBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Dashboard</button>
+        <div id="stocksNav" class="flex space-x-2"></div>
+        <button id="addStockBtn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">+</button>
+    </nav>
+    <main id="mainContent" class="flex-1 p-6"></main>
+
+    <!-- Modal para login -->
+    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center transition-opacity duration-300 ease-in-out opacity-0 pointer-events-none">
+        <div class="bg-gray-800 p-6 rounded-lg shadow-lg w-96 transform transition-transform duration-300 ease-in-out scale-95">
+            <h2 class="text-xl font-bold mb-4">Login</h2>
+            <input id="password" type="password" placeholder="Senha" class="w-full bg-gray-700 text-white p-2 rounded mb-4">
+            <button id="loginBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded w-full transition-transform duration-200 hover:scale-105">Entrar</button>
+        </div>
+    </div>
+
+    <!-- Modal para adicionar novo estoque -->
+    <div id="addStockModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center transition-opacity duration-300 ease-in-out opacity-0 pointer-events-none">
+        <div class="bg-gray-800 p-6 rounded-lg shadow-lg w-96 transform transition-transform duration-300 ease-in-out scale-95">
+            <h2 class="text-xl font-bold mb-4">Adicionar Novo Estoque</h2>
+            <input id="newStockName" type="text" placeholder="Nome do Estoque" class="w-full bg-gray-700 text-white p-2 rounded mb-4">
+            <div class="flex justify-end space-x-2">
+                <button id="cancelAddStock" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Cancelar</button>
+                <button id="saveAddStock" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para adicionar material -->
+    <div id="addMaterialModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center transition-opacity duration-300 ease-in-out opacity-0 pointer-events-none">
+        <div class="bg-gray-800 p-6 rounded-lg shadow-lg w-96 transform transition-transform duration-300 ease-in-out scale-95">
+            <h2 class="text-xl font-bold mb-4">Adicionar Material</h2>
+            <input id="addMaterialName" type="text" placeholder="Material" class="w-full bg-gray-700 text-white p-2 rounded mb-2">
+            <input id="addLote" type="text" placeholder="Lote" class="w-full bg-gray-700 text-white p-2 rounded mb-2">
+            <div class="flex space-x-2 mb-2">
+                <input id="addQuantidade" type="number" placeholder="Quantidade" class="w-1/2 bg-gray-700 text-white p-2 rounded">
+                <select id="addUnidade" class="w-1/2 bg-gray-700 text-white p-2 rounded">
+                    <option value="">Selecione a unidade</option>
+                </select>
+            </div>
+            <input id="addValidade" type="date" placeholder="Validade" class="w-full bg-gray-700 text-white p-2 rounded mb-2">
+            <select id="addArea" class="w-full bg-gray-700 text-white p-2 rounded mb-2">
+                <option value="">Selecione a área</option>
+            </select>
+            <div class="flex justify-end space-x-2">
+                <button id="cancelAddMaterial" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Cancelar</button>
+                <button id="saveAddMaterial" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para editar material -->
+    <div id="editMaterialModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center transition-opacity duration-300 ease-in-out opacity-0 pointer-events-none">
+        <div class="bg-gray-800 p-6 rounded-lg shadow-lg w-96 transform transition-transform duration-300 ease-in-out scale-95">
+            <h2 class="text-xl font-bold mb-4">Editar Material</h2>
+            <input id="editMaterialId" type="hidden">
+            <select id="editStock" class="w-full bg-gray-700 text-white p-2 rounded mb-2"></select>
+            <input id="editMaterialName" type="text" placeholder="Material" class="w-full bg-gray-700 text-white p-2 rounded mb-2">
+            <input id="editLote" type="text" placeholder="Lote" class="w-full bg-gray-700 text-white p-2 rounded mb-2">
+            <div class="flex space-x-2 mb-2">
+                <input id="editQuantidade" type="number" placeholder="Quantidade" class="w-1/2 bg-gray-700 text-white p-2 rounded">
+                <select id="editUnidade" class="w-1/2 bg-gray-700 text-white p-2 rounded">
+                    <option value="">Selecione a unidade</option>
+                </select>
+            </div>
+            <input id="editValidade" type="date" placeholder="Validade" class="w-full bg-gray-700 text-white p-2 rounded mb-2">
+            <select id="editArea" class="w-full bg-gray-700 text-white p-2 rounded mb-4">
+                <option value="">Selecione a área</option>
+            </select>
+            <div class="flex justify-end space-x-2">
+                <button id="cancelEditMaterial" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Cancelar</button>
+                <button id="saveEditMaterial" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para gerenciar unidades -->
+    <div id="manageUnitsModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center transition-opacity duration-300 ease-in-out opacity-0 pointer-events-none">
+        <div class="bg-gray-800 p-6 rounded-lg shadow-lg w-96 transform transition-transform duration-300 ease-in-out scale-95">
+            <h2 class="text-xl font-bold mb-4">Gerenciar Unidades</h2>
+            <div class="flex mb-4">
+                <input id="newUnit" type="text" placeholder="Nova unidade" class="flex-1 bg-gray-700 text-white p-2 rounded mr-2">
+                <button id="addUnitBtn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Adicionar</button>
+            </div>
+            <div id="unitsList" class="max-h-60 overflow-y-auto mb-4"></div>
+            <div class="flex justify-end">
+                <button id="closeUnitsModal" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para gerenciar áreas -->
+    <div id="manageAreasModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center transition-opacity duration-300 ease-in-out opacity-0 pointer-events-none">
+        <div class="bg-gray-800 p-6 rounded-lg shadow-lg w-96 transform transition-transform duration-300 ease-in-out scale-95">
+            <h2 class="text-xl font-bold mb-4">Gerenciar Áreas</h2>
+            <div class="flex mb-4">
+                <input id="newArea" type="text" placeholder="Nova área" class="flex-1 bg-gray-700 text-white p-2 rounded mr-2">
+                <button id="addAreaBtn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Adicionar</button>
+            </div>
+            <div id="areasList" class="max-h-60 overflow-y-auto mb-4"></div>
+            <div class="flex justify-end">
+                <button id="closeAreasModal" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center transition-opacity duration-300 ease-in-out opacity-0 pointer-events-none">
+        <div class="bg-gray-800 p-6 rounded-lg shadow-lg text-center">
+            <div class="loader"></div>
+            <p class="mt-4">Carregando...</p>
+        </div>
+    </div>
+
+    <style>
+        .loader {
+            border: 8px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 8px solid #3498db;
+            border-right: 8px solid #2ecc71;
+            border-bottom: 8px solid #e74c3c;
+            border-left: 8px solid #f1c40f;
+            width: 60px;
+            height: 60px;
+            animation: spin 1.5s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwtAQtuu1HMxqBixs05o-c3sWdiHiMv-mj8cffNiJePCohkpRjQTF43BOpJY17RgkUN/exec';
+
+        let currentStock = null;
+        let stocks = [];
+        let password = '';
+        let currentView = 'dashboard';
+        let units = [];
+        let areas = [];
+
+        function showModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100', 'pointer-events-auto');
+            modal.querySelector('div').classList.remove('scale-95');
+            modal.querySelector('div').classList.add('scale-100');
+        }
+
+        function hideModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.remove('opacity-100', 'pointer-events-auto');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.remove('scale-100');
+            modal.querySelector('div').classList.add('scale-95');
+        }
+
+        function showLoading() {
+            showModal('loadingSpinner');
+        }
+
+        function hideLoading() {
+            hideModal('loadingSpinner');
+        }
+
+        async function fetchData(action, params = {}) {
+            const url = new URL(SCRIPT_URL);
+            url.searchParams.append('action', action);
+            for (let key in params) {
+                url.searchParams.append(key, params[key]);
+            }
+            try {
+                const res = await fetch(url);
+                const json = await res.json();
+                console.log(`fetchData ${action} result:`, json);
+                return json;
+            } catch (error) {
+                console.error(`fetchData ${action} error:`, error);
+                throw error;
+            }
+        }
+
+        async function postData(action, data) {
+            showLoading();
+            const payload = { action, ...data };
+            if (action !== 'login') {
+                payload.password = password;
+            }
+            console.log(`postData ${action} payload:`, payload);
+            try {
+                const res = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json();
+                console.log(`postData ${action} result:`, result);
+                if (result.error === 'Unauthorized') {
+                    alert('Autenticação falhou. Por favor, faça login novamente.');
+                    showLogin();
+                } else if (!result.success) {
+                    alert(result.error || 'Erro desconhecido');
+                }
+                return result;
+            } catch (error) {
+                console.error(`postData ${action} error:`, error);
+                alert('Erro na requisição: ' + error.message);
+                return { success: false, error: error.message };
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function loadStocks(silent = false) {
+            if (!silent) showLoading();
+            try {
+                stocks = await fetchData('getStocks');
+                const stocksNav = document.getElementById('stocksNav');
+                stocksNav.innerHTML = stocks.map(s => `<button class="stockBtn bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105" data-stock="${s.name}">${s.name}</button>`).join('');
+                addStockListeners();
+            } finally {
+                if (!silent) hideLoading();
+            }
+        }
+
+        async function loadUnits() {
+            try {
+                units = await fetchData('getUnits');
+                updateUnitSelects();
+            } catch (error) {
+                console.error('Erro ao carregar unidades:', error);
+            }
+        }
+
+        async function loadAreas() {
+            try {
+                areas = await fetchData('getAreas');
+                updateAreaSelects();
+            } catch (error) {
+                console.error('Erro ao carregar áreas:', error);
+            }
+        }
+
+        function updateUnitSelects() {
+            const unitSelects = [
+                document.getElementById('addUnidade'),
+                document.getElementById('editUnidade')
+            ];
+            
+            unitSelects.forEach(select => {
+                if (select) {
+                    const currentValue = select.value;
+                    select.innerHTML = '<option value="">Selecione a unidade</option>' + 
+                        units.map(u => `<option value="${u}" ${u === currentValue ? 'selected' : ''}>${u}</option>`).join('');
+                }
+            });
+        }
+
+        function updateAreaSelects() {
+            const areaSelects = [
+                document.getElementById('addArea'),
+                document.getElementById('editArea')
+            ];
+            
+            areaSelects.forEach(select => {
+                if (select) {
+                    const currentValue = select.value;
+                    select.innerHTML = '<option value="">Selecione a área</option>' + 
+                        areas.map(a => `<option value="${a}" ${a === currentValue ? 'selected' : ''}>${a}</option>`).join('');
+                }
+            });
+        }
+
+        async function loadDashboard(silent = false) {
+            if (!silent) showLoading();
+            try {
+                const data = await fetchData('getDashboard');
+                let html = '<h2 class="text-2xl font-bold mb-4">Dashboard</h2>';
+                
+                // Filtros
+                html += `
+                <div class="bg-gray-800 p-4 rounded-lg mb-4">
+                    <h3 class="text-lg font-semibold mb-2">Filtros</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+                        <input type="text" id="filterMaterial" placeholder="Filtrar por material" class="bg-gray-700 text-white p-2 rounded">
+                        <input type="text" id="filterLote" placeholder="Filtrar por lote" class="bg-gray-700 text-white p-2 rounded">
+                        <select id="filterArea" class="bg-gray-700 text-white p-2 rounded">
+                            <option value="">Todas as áreas</option>
+                            ${areas.map(a => `<option value="${a}">${a}</option>`).join('')}
+                        </select>
+                        <select id="filterUnidade" class="bg-gray-700 text-white p-2 rounded">
+                            <option value="">Todas as unidades</option>
+                            ${units.map(u => `<option value="${u}">${u}</option>`).join('')}
+                        </select>
+                    </div>
+                </div>
+                `;
+                
+                html += '<table class="w-full bg-gray-800 rounded-lg overflow-hidden">';
+                html += '<thead class="bg-gray-700"><tr><th class="p-3 text-left">Material</th><th class="p-3 text-left">Total Quantidade</th><th class="p-3 text-left">Unidade</th><th class="p-3 text-left">Área</th></tr></thead>';
+                html += '<tbody id="dashboardTableBody">';
+                data.forEach(d => {
+                    html += `<tr class="border-b border-gray-700"><td class="p-3">${d.material}</td><td class="p-3">${d.total}</td><td class="p-3">${d.unidade || ''}</td><td class="p-3">${d.area || ''}</td></tr>`;
+                });
+                html += '</tbody></table>';
+                document.getElementById('mainContent').innerHTML = html;
+                
+                // Adicionar event listeners para os filtros
+                document.getElementById('filterMaterial').addEventListener('input', applyDashboardFilters);
+                document.getElementById('filterLote').addEventListener('input', applyDashboardFilters);
+                document.getElementById('filterArea').addEventListener('change', applyDashboardFilters);
+                document.getElementById('filterUnidade').addEventListener('change', applyDashboardFilters);
+                
+            } finally {
+                if (!silent) hideLoading();
+            }
+        }
+
+        function applyDashboardFilters() {
+            const materialFilter = document.getElementById('filterMaterial').value.toLowerCase();
+            const loteFilter = document.getElementById('filterLote').value.toLowerCase();
+            const areaFilter = document.getElementById('filterArea').value;
+            const unidadeFilter = document.getElementById('filterUnidade').value;
+            
+            const rows = document.querySelectorAll('#dashboardTableBody tr');
+            
+            rows.forEach(row => {
+                const material = row.cells[0].textContent.toLowerCase();
+                const lote = row.cells[1].textContent.toLowerCase();
+                const unidade = row.cells[2].textContent;
+                const area = row.cells[3].textContent;
+                
+                const showRow = 
+                    material.includes(materialFilter) &&
+                    lote.includes(loteFilter) &&
+                    (areaFilter === '' || area === areaFilter) &&
+                    (unidadeFilter === '' || unidade === unidadeFilter);
+                
+                row.style.display = showRow ? '' : 'none';
+            });
+        }
+
+        async function loadStockMaterials(stock, silent = false) {
+            if (!silent) showLoading();
+            try {
+                const materials = await fetchData('getMaterials', { stock });
+                let html = `<div class="flex items-center mb-4"><h2 class="text-2xl font-bold">${stock}</h2><button id="deleteStockBtn" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded ml-4 transition-transform duration-200 hover:scale-105">Deletar Este Estoque</button></div>`;
+                
+                // Botões de ação
+                html += '<div class="flex space-x-2 mb-4">';
+                html += '<button id="addToThisStock" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Adicionar Material</button>';
+                html += '<button id="manageUnitsBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Gerenciar Unidades</button>';
+                html += '<button id="manageAreasBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded transition-transform duration-200 hover:scale-105">Gerenciar Áreas</button>';
+                html += '</div>';
+                
+                // Filtros
+                html += `
+                <div class="bg-gray-800 p-4 rounded-lg mb-4">
+                    <h3 class="text-lg font-semibold mb-2">Filtros</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+                        <input type="text" id="filterMaterial" placeholder="Filtrar por material" class="bg-gray-700 text-white p-2 rounded">
+                        <input type="text" id="filterLote" placeholder="Filtrar por lote" class="bg-gray-700 text-white p-2 rounded">
+                        <select id="filterArea" class="bg-gray-700 text-white p-2 rounded">
+                            <option value="">Todas as áreas</option>
+                            ${areas.map(a => `<option value="${a}">${a}</option>`).join('')}
+                        </select>
+                        <select id="filterUnidade" class="bg-gray-700 text-white p-2 rounded">
+                            <option value="">Todas as unidades</option>
+                            ${units.map(u => `<option value="${u}">${u}</option>`).join('')}
+                        </select>
+                    </div>
+                </div>
+                `;
+                
+                html += '<table class="w-full bg-gray-800 rounded-lg overflow-hidden">';
+                html += '<thead class="bg-gray-700"><tr><th class="p-3 text-left">ID</th><th class="p-3 text-left">Material</th><th class="p-3 text-left">Lote</th><th class="p-3 text-left">Quantidade</th><th class="p-3 text-left">Unidade</th><th class="p-3 text-left">Validade</th><th class="p-3 text-left">Área</th><th class="p-3 text-left">Ações</th></tr></thead>';
+                html += '<tbody id="materialsTableBody">';
+                materials.forEach(m => {
+                    html += `<tr class="border-b border-gray-700">
+                        <td class="p-3">${m.id}</td>
+                        <td class="p-3">${m.material}</td>
+                        <td class="p-3">${m.lote}</td>
+                        <td class="p-3">${m.quantidade}</td>
+                        <td class="p-3">${m.unidade || ''}</td>
+                        <td class="p-3">${m.validade}</td>
+                        <td class="p-3">${m.area || ''}</td>
+                        <td class="p-3">
+                            <button class="editBtn bg-yellow-600 hover:bg-yellow-700 text-white px-2 py-1 rounded mr-2 transition-transform duration-200 hover:scale-105" data-id="${m.id}" data-stock="${stock}">Editar</button>
+                            <button class="deleteBtn bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded transition-transform duration-200 hover:scale-105" data-id="${m.id}">Excluir</button>
+                        </td>
+                    </tr>`;
+                });
+                html += '</tbody></table>';
+                document.getElementById('mainContent').innerHTML = html;
+                
+                // Adicionar event listeners
+                document.getElementById('addToThisStock').addEventListener('click', () => showAddMaterialModal(stock));
+                document.getElementById('manageUnitsBtn').addEventListener('click', showManageUnitsModal);
+                document.getElementById('manageAreasBtn').addEventListener('click', showManageAreasModal);
+                document.getElementById('deleteStockBtn').addEventListener('click', async () => {
+                    if (confirm(`Confirma deletar ${stock} e todos os seus materiais?`)) {
+                        const result = await postData('deleteStock', { name: stock });
+                        if (result.success) {
+                            currentStock = null;
+                            currentView = 'dashboard';
+                            await loadStocks();
+                            loadDashboard();
+                        }
+                    }
+                });
+                
+                // Adicionar event listeners para os filtros
+                document.getElementById('filterMaterial').addEventListener('input', applyFilters);
+                document.getElementById('filterLote').addEventListener('input', applyFilters);
+                document.getElementById('filterArea').addEventListener('change', applyFilters);
+                document.getElementById('filterUnidade').addEventListener('change', applyFilters);
+                
+                addEditListeners();
+                addDeleteListeners();
+            } finally {
+                if (!silent) hideLoading();
+            }
+        }
+
+        function applyFilters() {
+            const materialFilter = document.getElementById('filterMaterial').value.toLowerCase();
+            const loteFilter = document.getElementById('filterLote').value.toLowerCase();
+            const areaFilter = document.getElementById('filterArea').value;
+            const unidadeFilter = document.getElementById('filterUnidade').value;
+            
+            const rows = document.querySelectorAll('#materialsTableBody tr');
+            
+            rows.forEach(row => {
+                const material = row.cells[1].textContent.toLowerCase();
+                const lote = row.cells[2].textContent.toLowerCase();
+                const unidade = row.cells[4].textContent;
+                const area = row.cells[6].textContent;
+                
+                const showRow = 
+                    material.includes(materialFilter) &&
+                    lote.includes(loteFilter) &&
+                    (areaFilter === '' || area === areaFilter) &&
+                    (unidadeFilter === '' || unidade === unidadeFilter);
+                
+                row.style.display = showRow ? '' : 'none';
+            });
+        }
+
+        function addStockListeners() {
+            document.querySelectorAll('.stockBtn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentStock = btn.dataset.stock;
+                    currentView = currentStock;
+                    loadStockMaterials(currentStock);
+                });
+            });
+        }
+
+        function addEditListeners() {
+            document.querySelectorAll('.editBtn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.dataset.id;
+                    const material = await fetchData('getMaterialById', { id });
+                    showEditMaterialModal(material);
+                });
+            });
+        }
+
+        function addDeleteListeners() {
+            document.querySelectorAll('.deleteBtn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = parseInt(btn.dataset.id);
+                    console.log('Tentando excluir material com ID:', id);
+                    if (confirm('Confirma exclusão deste material?')) {
+                        const result = await postData('deleteMaterial', { id });
+                        if (result.success) {
+                            console.log('Exclusão bem-sucedida');
+                            loadStockMaterials(currentStock);
+                        } else {
+                            console.log('Falha na exclusão:', result.error);
+                        }
+                    }
+                });
+            });
+        }
+
+        function showAddStockModal() {
+            showModal('addStockModal');
+        }
+
+        function hideAddStockModal() {
+            hideModal('addStockModal');
+            document.getElementById('newStockName').value = '';
+        }
+
+        function showAddMaterialModal(stock) {
+            currentStock = stock;
+            showModal('addMaterialModal');
+        }
+
+        function hideAddMaterialModal() {
+            hideModal('addMaterialModal');
+            document.getElementById('addMaterialName').value = '';
+            document.getElementById('addLote').value = '';
+            document.getElementById('addQuantidade').value = '';
+            document.getElementById('addValidade').value = '';
+            document.getElementById('addUnidade').value = '';
+            document.getElementById('addArea').value = '';
+        }
+
+        async function showEditMaterialModal(material) {
+            document.getElementById('editMaterialId').value = material.id;
+            document.getElementById('editMaterialName').value = material.material;
+            document.getElementById('editLote').value = material.lote;
+            document.getElementById('editQuantidade').value = material.quantidade;
+            document.getElementById('editValidade').value = material.validade;
+
+            const editStockSelect = document.getElementById('editStock');
+            editStockSelect.innerHTML = stocks.map(s => `<option value="${s.name}" ${s.name === material.stock ? 'selected' : ''}>${s.name}</option>`).join('');
+            
+            // Atualizar selects de unidade e área
+            updateUnitSelects();
+            updateAreaSelects();
+            
+            // Definir valores atuais
+            document.getElementById('editUnidade').value = material.unidade || '';
+            document.getElementById('editArea').value = material.area || '';
+            
+            showModal('editMaterialModal');
+        }
+
+        function hideEditMaterialModal() {
+            hideModal('editMaterialModal');
+        }
+
+        function showManageUnitsModal() {
+            loadUnitsList();
+            showModal('manageUnitsModal');
+        }
+
+        function hideManageUnitsModal() {
+            hideModal('manageUnitsModal');
+            document.getElementById('newUnit').value = '';
+        }
+
+        function showManageAreasModal() {
+            loadAreasList();
+            showModal('manageAreasModal');
+        }
+
+        function hideManageAreasModal() {
+            hideModal('manageAreasModal');
+            document.getElementById('newArea').value = '';
+        }
+
+        function loadUnitsList() {
+            const unitsList = document.getElementById('unitsList');
+            unitsList.innerHTML = units.map(u => `
+                <div class="flex justify-between items-center bg-gray-700 p-2 rounded mb-2">
+                    <span>${u}</span>
+                    <button class="deleteUnitBtn bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-sm transition-transform duration-200 hover:scale-105" data-unit="${u}">Excluir</button>
+                </div>
+            `).join('');
+            
+            // Adicionar event listeners para os botões de excluir
+            document.querySelectorAll('.deleteUnitBtn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const unit = btn.dataset.unit;
+                    if (confirm(`Confirma excluir a unidade "${unit}"?`)) {
+                        const result = await postData('deleteUnit', { unit });
+                        if (result.success) {
+                            await loadUnits();
+                            loadUnitsList();
+                        }
+                    }
+                });
+            });
+        }
+
+        function loadAreasList() {
+            const areasList = document.getElementById('areasList');
+            areasList.innerHTML = areas.map(a => `
+                <div class="flex justify-between items-center bg-gray-700 p-2 rounded mb-2">
+                    <span>${a}</span>
+                    <button class="deleteAreaBtn bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-sm transition-transform duration-200 hover:scale-105" data-area="${a}">Excluir</button>
+                </div>
+            `).join('');
+            
+            // Adicionar event listeners para os botões de excluir
+            document.querySelectorAll('.deleteAreaBtn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const area = btn.dataset.area;
+                    if (confirm(`Confirma excluir a área "${area}"?`)) {
+                        const result = await postData('deleteArea', { area });
+                        if (result.success) {
+                            await loadAreas();
+                            loadAreasList();
+                        }
+                    }
+                });
+            });
+        }
+
+        function showLogin() {
+            showModal('loginModal');
+        }
+
+        function hideLogin() {
+            hideModal('loginModal');
+            document.querySelector('header').style.display = '';
+            document.querySelector('nav').style.display = '';
+        }
+
+        // Eventos
+        document.getElementById('dashboardBtn').addEventListener('click', () => {
+            currentView = 'dashboard';
+            loadDashboard();
+        });
+        document.getElementById('addStockBtn').addEventListener('click', showAddStockModal);
+        document.getElementById('cancelAddStock').addEventListener('click', hideAddStockModal);
+        document.getElementById('saveAddStock').addEventListener('click', async () => {
+            const name = document.getElementById('newStockName').value.trim();
+            if (name) {
+                const result = await postData('addStock', { name });
+                if (result.success) {
+                    hideAddStockModal();
+                    loadStocks();
+                }
+            }
+        });
+
+        document.getElementById('cancelAddMaterial').addEventListener('click', hideAddMaterialModal);
+        document.getElementById('saveAddMaterial').addEventListener('click', async () => {
+            const material = document.getElementById('addMaterialName').value.trim();
+            const lote = document.getElementById('addLote').value.trim();
+            const quantidade = parseFloat(document.getElementById('addQuantidade').value);
+            const validade = document.getElementById('addValidade').value;
+            const unidade = document.getElementById('addUnidade').value;
+            const area = document.getElementById('addArea').value;
+            
+            if (material && !isNaN(quantidade)) {
+                const result = await postData('addMaterial', { 
+                    stock: currentStock, 
+                    material, 
+                    lote, 
+                    quantidade, 
+                    validade,
+                    unidade,
+                    area
+                });
+                if (result.success) {
+                    hideAddMaterialModal();
+                    loadStockMaterials(currentStock);
+                }
+            }
+        });
+
+        document.getElementById('cancelEditMaterial').addEventListener('click', hideEditMaterialModal);
+        document.getElementById('saveEditMaterial').addEventListener('click', async () => {
+            const id = document.getElementById('editMaterialId').value;
+            const stock = document.getElementById('editStock').value;
+            const material = document.getElementById('editMaterialName').value.trim();
+            const lote = document.getElementById('editLote').value.trim();
+            const quantidade = parseFloat(document.getElementById('editQuantidade').value);
+            const validade = document.getElementById('editValidade').value;
+            const unidade = document.getElementById('editUnidade').value;
+            const area = document.getElementById('editArea').value;
+            
+            if (material && !isNaN(quantidade)) {
+                const result = await postData('editMaterial', { 
+                    id, 
+                    stock, 
+                    material, 
+                    lote, 
+                    quantidade, 
+                    validade,
+                    unidade,
+                    area
+                });
+                if (result.success) {
+                    hideEditMaterialModal();
+                    if (stock !== currentStock) {
+                        currentStock = stock;
+                        currentView = stock;
+                    }
+                    loadStockMaterials(currentStock);
+                }
+            }
+        });
+
+        document.getElementById('addUnitBtn').addEventListener('click', async () => {
+            const newUnit = document.getElementById('newUnit').value.trim();
+            if (newUnit) {
+                const result = await postData('addUnit', { unit: newUnit });
+                if (result.success) {
+                    document.getElementById('newUnit').value = '';
+                    await loadUnits();
+                    loadUnitsList();
+                }
+            }
+        });
+
+        document.getElementById('addAreaBtn').addEventListener('click', async () => {
+            const newArea = document.getElementById('newArea').value.trim();
+            if (newArea) {
+                const result = await postData('addArea', { area: newArea });
+                if (result.success) {
+                    document.getElementById('newArea').value = '';
+                    await loadAreas();
+                    loadAreasList();
+                }
+            }
+        });
+
+        document.getElementById('closeUnitsModal').addEventListener('click', hideManageUnitsModal);
+        document.getElementById('closeAreasModal').addEventListener('click', hideManageAreasModal);
+
+        document.getElementById('loginBtn').addEventListener('click', async () => {
+            const pw = document.getElementById('password').value;
+            const res = await postData('login', { password: pw });
+            if (res.success) {
+                password = pw;
+                hideLogin();
+                loadStocks();
+                loadUnits();
+                loadAreas();
+                loadDashboard();
+            } else {
+                alert('Senha incorreta');
+            }
+        });
+
+        // Inicialização
+        showLogin();
+    </script>
+</body>
+</html>
